@@ -1,12 +1,17 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync } from 'node:fs';
 
 /**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
+ * Load settings from a local .env file, if there is one (copy .env.example to .env to start).
+ * Built into Node (no dotenv package needed). On CI there is no .env file, so the defaults below apply.
+ * A variable that is already set (e.g. BASE_URL=... npx playwright test) wins over the file.
  */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
+if (existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
+
+/* Which site to test. Change it in .env to point the same tests at another environment. */
+const BASE_URL = process.env.BASE_URL ?? 'https://automationexercise.com';
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -25,8 +30,8 @@ export default defineConfig({
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    /* Base URL to use in actions like `await page.goto('')`. */
-    baseURL: 'https://automationexercise.com',
+    /* Base URL to use in actions like `await page.goto('/products')`, and for API calls */
+    baseURL: BASE_URL,
 
     /* This site marks elements with data-qa="...", so getByTestId() should look for that */
     testIdAttribute: 'data-qa',
