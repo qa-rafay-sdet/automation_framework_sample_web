@@ -14,9 +14,27 @@ type PageFixtures = {
   productDetailsPage: ProductDetailsPage;
 };
 
-// Our own `test`: Playwright's test, EXTENDED with the page objects above.
-// Each fixture is built only when a test asks for it by name, e.g. async ({ loginPage }) => ...
-export const test = base.extend<PageFixtures>({
+// Fixtures that run for EVERY test automatically. A test never asks for them by name.
+type AutoFixtures = {
+  blockAds: void; // gives the test nothing; it only does setup
+};
+
+// Google ad servers. Their full-screen pop-up ads (#google_vignette) used to steal our clicks.
+const AD_SERVERS = /googlesyndication|doubleclick|googleads|adservice/;
+
+// Our own `test`: Playwright's test, EXTENDED with the fixtures above.
+// Page object fixtures are built only when a test asks for them by name, e.g. async ({ loginPage }) => ...
+export const test = base.extend<PageFixtures & AutoFixtures>({
+  // [fixture function, options]: { auto: true } makes it run for every test without being asked for
+  blockAds: [
+    async ({ context }, use) => {
+      // context = the whole browser window, so ads are blocked in every tab and pop-up it opens
+      await context.route(AD_SERVERS, (route) => route.abort());
+      await use();
+    },
+    { auto: true },
+  ],
+
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
   },

@@ -1,11 +1,6 @@
 import { test, expect } from '../fixtures';
 import { type AccountDetails } from '../pages/SignupPage';
 
-// Same ad blocker as in home.spec.ts (we'll remove this copy-paste later with a fixture)
-test.beforeEach(async ({ page }) => {
-  await page.route(/googlesyndication|doubleclick|googleads|adservice/, (route) => route.abort());
-});
-
 test('new visitor can sign up for an account', async ({ page, signupPage, headerNav }) => {
   // A unique email every run, because the site won't allow the same email twice
   const name = 'Test User';

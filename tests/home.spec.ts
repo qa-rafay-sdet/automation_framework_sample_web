@@ -1,10 +1,5 @@
 import { test, expect } from '../fixtures';
 
-// Before every test: block Google ad requests so pop-up ads can't steal our clicks
-test.beforeEach(async ({ page }) => {
-  await page.route(/googlesyndication|doubleclick|googleads|adservice/, (route) => route.abort());
-});
-
 test('visitor can open the products page from the top menu', async ({ page, headerNav, productsPage }) => {
   // STEP 1: open the site and confirm we are on the right one
   await page.goto('/');
