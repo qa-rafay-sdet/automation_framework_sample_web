@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { LoginPage } from '../pages/LoginPage';
 
 // Same ad blocker as in home.spec.ts (we'll remove this copy-paste later with a fixture)
 test.beforeEach(async ({ page }) => {
@@ -69,11 +70,10 @@ test.describe('login', () => {
   });
 
   test('registered user can log in and log out', async ({ page }) => {
-    // STEP 1: fill the "Login to your account" form with the account we just created
-    await page.goto('/login');
-    await page.getByTestId('login-email').fill(email);
-    await page.getByTestId('login-password').fill(password);
-    await page.getByTestId('login-button').click();
+    // STEP 1: log in with the account we just created
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.login(email, password);
 
     // STEP 2: prove we are logged in as the right person
     await expect(page.getByText(`Logged in as ${name}`)).toBeVisible();
@@ -86,13 +86,12 @@ test.describe('login', () => {
 
   test('login fails with the wrong password', async ({ page }) => {
     // STEP 1: right email, wrong password
-    await page.goto('/login');
-    await page.getByTestId('login-email').fill(email);
-    await page.getByTestId('login-password').fill('WrongPassword!');
-    await page.getByTestId('login-button').click();
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.login(email, 'WrongPassword!');
 
     // STEP 2: prove the site shows an error and does NOT log us in
-    await expect(page.getByText('Your email or password is incorrect!')).toBeVisible();
+    await expect(loginPage.errorMessage).toBeVisible();
     await expect(page.getByText('Logged in as')).toBeHidden();
   });
 });
