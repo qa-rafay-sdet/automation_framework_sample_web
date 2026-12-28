@@ -1,22 +1,5 @@
 import { type Page, type Locator } from '@playwright/test';
-
-// The shape of the data the "Enter Account Information" form needs.
-// A `type` doesn't run any code: it only lets TypeScript check we passed every field, spelled right.
-export type AccountDetails = {
-  title: 'Mr' | 'Mrs'; // only these two values are allowed
-  password: string;
-  birthDay: string;    // '1' to '31'
-  birthMonth: string;  // 'January' to 'December'
-  birthYear: string;   // e.g. '1995'
-  firstName: string;
-  lastName: string;
-  address: string;
-  country: string;     // must be one of the site's dropdown options, e.g. 'Canada'
-  state: string;
-  city: string;
-  zipcode: string;
-  mobileNumber: string;
-};
+import { type AccountDetails } from '../test-data/users';
 
 // The whole signup flow: the "New User Signup!" form on /login,
 // then the "Enter Account Information" form, then the "Account Created!" page.

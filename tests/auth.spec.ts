@@ -1,32 +1,23 @@
 import { test, expect } from '../fixtures';
-import { type AccountDetails } from '../pages/SignupPage';
+import { buildUser } from '../test-data/users';
 
 test('new visitor can sign up for an account', async ({ page, signupPage, headerNav }) => {
-  // A unique email every run, because the site won't allow the same email twice
-  const name = 'Test User';
-  const email = `test.user.${Date.now()}@example.com`;
-  const details: AccountDetails = {
-    title: 'Mr',
-    password: 'Test@12345',
-    birthDay: '10', birthMonth: 'May', birthYear: '1995',
-    firstName: 'Test', lastName: 'User',
-    address: '123 Test Street', country: 'Canada', state: 'Ontario',
-    city: 'Toronto', zipcode: 'M5V 2T6', mobileNumber: '4165550123',
-  };
+  // Data only, NOT the testUser fixture: this test must create the account itself, through the form
+  const user = buildUser({ name: 'Signup User' });
 
   // STEP 1: open the login page and fill the "New User Signup!" form
   await signupPage.goto();
-  await signupPage.startSignup(name, email);
+  await signupPage.startSignup(user.name, user.email);
 
   // STEP 2: the second form appears — fill in the account details and submit
   await expect(signupPage.accountInfoHeading).toBeVisible();
-  await signupPage.fillAccountDetails(details);
+  await signupPage.fillAccountDetails(user);
   await signupPage.createAccount();
 
   // STEP 3: prove the account was created and we are logged in
   await expect(signupPage.accountCreatedHeading).toBeVisible();
   await signupPage.continueButton.click();
-  await expect(headerNav.loggedInAs(name)).toBeVisible();
+  await expect(headerNav.loggedInAs(user.name)).toBeVisible();
 
   // STEP 4: clean up — delete the account so we don't leave junk on the site
   await headerNav.deleteAccount();

@@ -1,11 +1,5 @@
 import { type APIRequestContext, type APIResponse } from '@playwright/test';
-import { type AccountDetails } from '../pages/SignupPage';
-
-// Everything needed to create a user: the signup form's details, plus name and email.
-export type TestUser = AccountDetails & {
-  name: string;
-  email: string;
-};
+import { type TestUser } from '../test-data/users';
 
 // What this site's API sends back. NOTE: the HTTP status is 200 even for errors;
 // the real result is responseCode inside the JSON body.

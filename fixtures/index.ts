@@ -4,7 +4,8 @@ import { SignupPage } from '../pages/SignupPage';
 import { HeaderNav } from '../pages/HeaderNav';
 import { ProductsPage } from '../pages/ProductsPage';
 import { ProductDetailsPage } from '../pages/ProductDetailsPage';
-import { AccountApi, type TestUser } from '../api/AccountApi';
+import { AccountApi } from '../api/AccountApi';
+import { buildUser, type TestUser } from '../test-data/users';
 
 // The list of our own fixtures: their names, and what type each one gives the test
 type PageFixtures = {
@@ -59,17 +60,7 @@ export const test = base.extend<PageFixtures & DataFixtures & AutoFixtures>({
 
   testUser: async ({ request }, use, testInfo) => {
     const accountApi = new AccountApi(request);
-    const user: TestUser = {
-      name: 'Test User',
-      // time + random letters: unique even when 2 workers create users in the same millisecond
-      email: `test.user.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@example.com`,
-      password: 'Test@12345',
-      title: 'Mr',
-      birthDay: '10', birthMonth: 'May', birthYear: '1995',
-      firstName: 'Test', lastName: 'User',
-      address: '123 Test Street', country: 'Canada', state: 'Ontario',
-      city: 'Toronto', zipcode: 'M5V 2T6', mobileNumber: '4165550123',
-    };
+    const user = buildUser(); // valid defaults + a unique email
 
     // SETUP: create the account. If this fails, the test doesn't run, and the error says why.
     const created = await accountApi.createAccount(user);
