@@ -33,38 +33,15 @@ test('new visitor can sign up for an account', async ({ page, signupPage, header
   await expect(page.getByTestId('account-deleted')).toBeVisible();
 });
 
+// testUser = a real account, created through the API before the test and deleted after it
 test.describe('login', () => {
-  const name = 'Login User';
-  const password = 'Test@12345';
-  let email: string;
-
-  // Before each login test: create a fresh account through the site's API (no browser needed)
-  test.beforeEach(async ({ request }) => {
-    email = `login.user.${Date.now()}@example.com`;
-    const response = await request.post('/api/createAccount', {
-      form: {
-        name, email, password,
-        title: 'Mr', birth_date: '10', birth_month: '5', birth_year: '1995',
-        firstname: 'Login', lastname: 'User', company: 'QA',
-        address1: '123 Test Street', address2: '', country: 'Canada',
-        zipcode: 'M5V 2T6', state: 'Ontario', city: 'Toronto', mobile_number: '4165550123',
-      },
-    });
-    expect((await response.json()).responseCode).toBe(201);
-  });
-
-  // After each login test (even a failed one): delete that account again
-  test.afterEach(async ({ request }) => {
-    await request.delete('/api/deleteAccount', { form: { email, password } });
-  });
-
-  test('registered user can log in and log out', async ({ page, loginPage, headerNav }) => {
-    // STEP 1: log in with the account we just created
+  test('registered user can log in and log out', async ({ page, loginPage, headerNav, testUser }) => {
+    // STEP 1: log in with the account the testUser fixture created for us
     await loginPage.goto();
-    await loginPage.login(email, password);
+    await loginPage.login(testUser.email, testUser.password);
 
     // STEP 2: prove we are logged in as the right person
-    await expect(headerNav.loggedInAs(name)).toBeVisible();
+    await expect(headerNav.loggedInAs(testUser.name)).toBeVisible();
 
     // STEP 3: log out and prove we're back on the login page
     await headerNav.logout();
@@ -72,10 +49,10 @@ test.describe('login', () => {
     await expect(headerNav.loggedInText).toBeHidden();
   });
 
-  test('login fails with the wrong password', async ({ loginPage, headerNav }) => {
+  test('login fails with the wrong password', async ({ loginPage, headerNav, testUser }) => {
     // STEP 1: right email, wrong password
     await loginPage.goto();
-    await loginPage.login(email, 'WrongPassword!');
+    await loginPage.login(testUser.email, 'WrongPassword!');
 
     // STEP 2: prove the site shows an error and does NOT log us in
     await expect(loginPage.errorMessage).toBeVisible();
