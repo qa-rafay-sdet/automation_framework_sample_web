@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { HeaderNav } from '../pages/HeaderNav';
 
 // Before every test: block Google ad requests so pop-up ads can't steal our clicks
 test.beforeEach(async ({ page }) => {
@@ -11,7 +12,7 @@ test('visitor can open the products page from the top menu', async ({ page }) =>
   await expect(page).toHaveTitle(/Automation Exercise/);
 
   // STEP 2: click "Products" in the top menu, the way a user would
-  await page.getByRole('link', { name: 'Products' }).click();
+  await new HeaderNav(page).goToProducts();
   await expect(page).toHaveURL(/\/products/);
 
   // STEP 3: prove the products page really loaded

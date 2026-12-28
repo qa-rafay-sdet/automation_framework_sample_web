@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
+import { HeaderNav } from '../pages/HeaderNav';
 
 // Same ad blocker as in home.spec.ts (we'll remove this copy-paste later with a fixture)
 test.beforeEach(async ({ page }) => {
@@ -37,10 +38,11 @@ test('new visitor can sign up for an account', async ({ page }) => {
   // STEP 3: prove the account was created and we are logged in
   await expect(page.getByTestId('account-created')).toBeVisible();
   await page.getByTestId('continue-button').click();
-  await expect(page.getByText(`Logged in as ${name}`)).toBeVisible();
+  const header = new HeaderNav(page);
+  await expect(header.loggedInAs(name)).toBeVisible();
 
   // STEP 4: clean up — delete the account so we don't leave junk on the site
-  await page.getByRole('link', { name: 'Delete Account' }).click();
+  await header.deleteAccount();
   await expect(page.getByTestId('account-deleted')).toBeVisible();
 });
 
@@ -76,12 +78,13 @@ test.describe('login', () => {
     await loginPage.login(email, password);
 
     // STEP 2: prove we are logged in as the right person
-    await expect(page.getByText(`Logged in as ${name}`)).toBeVisible();
+    const header = new HeaderNav(page);
+    await expect(header.loggedInAs(name)).toBeVisible();
 
     // STEP 3: log out and prove we're back on the login page
-    await page.getByRole('link', { name: 'Logout' }).click();
+    await header.logout();
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByText(`Logged in as ${name}`)).toBeHidden();
+    await expect(header.loggedInText).toBeHidden();
   });
 
   test('login fails with the wrong password', async ({ page }) => {
@@ -92,6 +95,6 @@ test.describe('login', () => {
 
     // STEP 2: prove the site shows an error and does NOT log us in
     await expect(loginPage.errorMessage).toBeVisible();
-    await expect(page.getByText('Logged in as')).toBeHidden();
+    await expect(new HeaderNav(page).loggedInText).toBeHidden();
   });
 });
