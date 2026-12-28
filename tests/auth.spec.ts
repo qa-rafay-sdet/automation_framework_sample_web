@@ -1,14 +1,12 @@
-import { test, expect } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
-import { HeaderNav } from '../pages/HeaderNav';
-import { SignupPage, type AccountDetails } from '../pages/SignupPage';
+import { test, expect } from '../fixtures';
+import { type AccountDetails } from '../pages/SignupPage';
 
 // Same ad blocker as in home.spec.ts (we'll remove this copy-paste later with a fixture)
 test.beforeEach(async ({ page }) => {
   await page.route(/googlesyndication|doubleclick|googleads|adservice/, (route) => route.abort());
 });
 
-test('new visitor can sign up for an account', async ({ page }) => {
+test('new visitor can sign up for an account', async ({ page, signupPage, headerNav }) => {
   // A unique email every run, because the site won't allow the same email twice
   const name = 'Test User';
   const email = `test.user.${Date.now()}@example.com`;
@@ -20,7 +18,6 @@ test('new visitor can sign up for an account', async ({ page }) => {
     address: '123 Test Street', country: 'Canada', state: 'Ontario',
     city: 'Toronto', zipcode: 'M5V 2T6', mobileNumber: '4165550123',
   };
-  const signupPage = new SignupPage(page);
 
   // STEP 1: open the login page and fill the "New User Signup!" form
   await signupPage.goto();
@@ -34,11 +31,10 @@ test('new visitor can sign up for an account', async ({ page }) => {
   // STEP 3: prove the account was created and we are logged in
   await expect(signupPage.accountCreatedHeading).toBeVisible();
   await signupPage.continueButton.click();
-  const header = new HeaderNav(page);
-  await expect(header.loggedInAs(name)).toBeVisible();
+  await expect(headerNav.loggedInAs(name)).toBeVisible();
 
   // STEP 4: clean up — delete the account so we don't leave junk on the site
-  await header.deleteAccount();
+  await headerNav.deleteAccount();
   await expect(page.getByTestId('account-deleted')).toBeVisible();
 });
 
@@ -67,30 +63,27 @@ test.describe('login', () => {
     await request.delete('/api/deleteAccount', { form: { email, password } });
   });
 
-  test('registered user can log in and log out', async ({ page }) => {
+  test('registered user can log in and log out', async ({ page, loginPage, headerNav }) => {
     // STEP 1: log in with the account we just created
-    const loginPage = new LoginPage(page);
     await loginPage.goto();
     await loginPage.login(email, password);
 
     // STEP 2: prove we are logged in as the right person
-    const header = new HeaderNav(page);
-    await expect(header.loggedInAs(name)).toBeVisible();
+    await expect(headerNav.loggedInAs(name)).toBeVisible();
 
     // STEP 3: log out and prove we're back on the login page
-    await header.logout();
+    await headerNav.logout();
     await expect(page).toHaveURL(/\/login/);
-    await expect(header.loggedInText).toBeHidden();
+    await expect(headerNav.loggedInText).toBeHidden();
   });
 
-  test('login fails with the wrong password', async ({ page }) => {
+  test('login fails with the wrong password', async ({ loginPage, headerNav }) => {
     // STEP 1: right email, wrong password
-    const loginPage = new LoginPage(page);
     await loginPage.goto();
     await loginPage.login(email, 'WrongPassword!');
 
     // STEP 2: prove the site shows an error and does NOT log us in
     await expect(loginPage.errorMessage).toBeVisible();
-    await expect(new HeaderNav(page).loggedInText).toBeHidden();
+    await expect(headerNav.loggedInText).toBeHidden();
   });
 });
