@@ -31,4 +31,17 @@ export class ProductsPage {
   productNamed(name: string): Locator {
     return this.productCards.getByText(name, { exact: true });
   }
+
+  // The WHOLE card box for one product (picture, name, price AND the "View Product" link).
+  // .productinfo is too small here: the link sits outside it, in the outer wrapper.
+  productCard(name: string): Locator {
+    return this.page
+      .locator('.product-image-wrapper')
+      .filter({ has: this.page.getByText(name, { exact: true }) });
+  }
+
+  // There are 34 "View Product" links with the same text, so we click the one INSIDE this product's card
+  async openProduct(name: string) {
+    await this.productCard(name).getByRole('link', { name: 'View Product' }).click();
+  }
 }
