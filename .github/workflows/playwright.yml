@@ -16,10 +16,16 @@ jobs:
         node-version: lts/*
     - name: Install dependencies
       run: npm ci
+    # Fast checks first (seconds): a type error or a missing `await` stops the run
+    # before 3 minutes of browser tests are spent on code that is already known to be wrong.
+    - name: Type check
+      run: npm run typecheck
+    - name: Lint
+      run: npm run lint
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps
     - name: Run Playwright tests
-      run: npx playwright test
+      run: npm test
     # The zipped report on the run's page, kept for 30 days (for every run, pull requests too)
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}

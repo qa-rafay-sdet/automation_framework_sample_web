@@ -1,0 +1,18 @@
+{
+  // Only for CHECKING types (npm run typecheck). Playwright runs the .ts files itself, so nothing is compiled.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,               // the strictest safe checks: no implicit any, null checks, ...
+    "noEmit": true,               // check only, never write .js files
+    "noUnusedLocals": true,       // an unused variable or import is an error
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true, // Windows ignores case in paths, Linux CI doesn't
+    "skipLibCheck": true,         // don't type-check node_modules
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules", "playwright-report", "test-results"]
+}

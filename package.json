@@ -3,13 +3,33 @@
   "version": "1.0.0",
   "private": true,
   "description": "Playwright and TypeScript end-to-end test framework for automationexercise.com: page objects, fixtures, API-created test users and a full purchase flow, run in Chromium, Firefox and WebKit on CI.",
-  "scripts": {},
-  "keywords": ["playwright", "typescript", "e2e", "test-automation", "page-object-model", "qa"],
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "typecheck": "tsc",
+    "lint": "eslint . --max-warnings=0",
+    "check": "npm run typecheck && npm run lint"
+  },
+  "keywords": [
+    "playwright",
+    "typescript",
+    "e2e",
+    "test-automation",
+    "page-object-model",
+    "qa"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
-    "@types/node": "^26.6.12"
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0"
   }
 }

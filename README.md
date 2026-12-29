@@ -66,27 +66,28 @@ You need Node.js 20.12 or newer.
 npm ci
 npx playwright install --with-deps
 
-npx playwright test                         # all tests, all three browsers
-npx playwright test --project=chromium      # one browser
-npx playwright test tests/checkout.spec.ts  # one file
-npx playwright test --ui                    # UI mode: watch each step with before/after snapshots
-npx playwright show-report                  # open the last HTML report
+npm test                                # all tests, all three browsers
+npm run test:chromium                   # Chromium only (faster)
+npm test -- tests/checkout.spec.ts      # one file
+npm run test:ui                         # UI mode: watch each step with before/after snapshots
+npm run report                          # open the last HTML report
+
+npm run check                           # type check and lint, the same checks CI runs first
 ```
 
 The tests run against `https://automationexercise.com` by default. To point them somewhere else, copy `.env.example` to `.env` and set `BASE_URL`, or set it for one run:
 
 ```bash
-BASE_URL=https://staging.example.com npx playwright test
+BASE_URL=https://staging.example.com npm test
 ```
 
 ## Continuous integration
 
-GitHub Actions runs the full suite on every push and pull request to `main`. On CI, a failed test is retried twice and a trace is recorded on the first retry, so a failure can be replayed step by step.
+GitHub Actions runs on every push and pull request to `main`. It starts with the fast checks: a strict TypeScript type check and ESLint, including rules that catch a missing `await` and a forgotten `test.only`. If either fails, the run stops before any browser starts. Then it runs the full suite. On CI, a failed test is retried twice and a trace is recorded on the first retry, so a failure can be replayed step by step.
 
 After every push to `main`, the HTML report is published to [GitHub Pages](https://qa-rafay-sdet.github.io/automation_framework_sample_web/), even when tests fail, so failures are visible too. The publish runs in its own job, which is the only one allowed to write to Pages. Pull requests never replace the public report; their report is kept as a build artifact for 30 days.
 
 ## Roadmap
 
 - API test suite for the site's public API, covering positive and negative cases
-- ESLint and a TypeScript type check as a CI step
 - `@smoke` tags and a fast smoke job
