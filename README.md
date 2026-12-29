@@ -1,10 +1,10 @@
 # Playwright end-to-end test framework
 
-[![Playwright tests](https://github.com/qa-rafay-sdet/automation_framework_sample_web/actions/workflows/playwright.yml/badge.svg)](https://github.com/qa-rafay-sdet/automation_framework_sample_web/actions/workflows/playwright.yml)
+[![Playwright tests](https://github.com/qa-rafay-sdet/e2e_sample_web_playwright_framework/actions/workflows/playwright.yml/badge.svg)](https://github.com/qa-rafay-sdet/e2e_sample_web_playwright_framework/actions/workflows/playwright.yml)
 
-A Playwright and TypeScript test framework for [automationexercise.com](https://automationexercise.com), a public practice shop. It runs 11 tests in Chromium, Firefox and WebKit (33 runs) on every push.
+A Playwright and TypeScript test framework for [automationexercise.com](https://automationexercise.com), a public practice shop. It has 11 UI tests that run in Chromium, Firefox and WebKit, and 10 API tests that run without a browser: 43 runs on every push.
 
-**[View the latest test report](https://qa-rafay-sdet.github.io/automation_framework_sample_web/)**: every test, browser and step from the last run on `main`, with traces for any retried test.
+**[View the latest test report](https://qa-rafay-sdet.github.io/e2e_sample_web_playwright_framework/)**: every test, browser and step from the last run on `main`, with traces for any retried test.
 
 The main test is a full purchase: a registered customer logs in, adds two products to the cart, checks out, pays, and gets an order confirmation. It then checks that the downloaded invoice names the right customer and amount, and that the cart is empty afterwards.
 
@@ -24,14 +24,31 @@ The main test is a full purchase: a registered customer logs in, adds two produc
 | Products | Search returns matching products | `tests/home.spec.ts` |
 | Products | A product page shows its name, category, price and brand | `tests/home.spec.ts` |
 
+**API tests** (`tests/api/`). The site's API answers HTTP 200 even for errors, so every check is on the `responseCode` in the body.
+
+| Area | Test | File |
+|---|---|---|
+| Products | The product list returns every product in the right shape, and agrees with the shop page | `products.spec.ts` |
+| Products | Every product's brand appears in the brands list | `products.spec.ts` |
+| Search | Search returns only matching products, and an empty list for no match | `products.spec.ts` |
+| Search | Search without its parameter is rejected with 400 | `products.spec.ts` |
+| Products | The product list rejects POST with 405 | `products.spec.ts` |
+| Account | Account details read back match what the account was created with | `account.spec.ts` |
+| Account | Login check accepts the right password and rejects a wrong one | `account.spec.ts` |
+| Account | An update changes the details, and the unchanged fields stay | `account.spec.ts` |
+| Account | Creating an account with a registered email is refused | `account.spec.ts` |
+| Account | A deleted account can no longer log in or be found | `account.spec.ts` |
+
 ## Project structure
 
 ```
 pages/          page objects: one class per page, locators and actions, no assertions
-fixtures/       custom Playwright fixtures: page objects, a test user, ad blocking, site-down detection
-api/            AccountApi: creates and deletes test accounts through the site's API
+fixtures/       custom Playwright fixtures: api.ts (API clients and a test user, no browser),
+                index.ts (builds on api.ts: page objects, ad blocking, site-down detection)
+api/            API clients (AccountApi, ProductsApi), used by the API tests and to set up UI test data
 test-data/      builders for users and payment cards with valid defaults
-tests/          the specs, which only describe user behaviour and assert outcomes
+tests/          the UI specs, which only describe user behaviour and assert outcomes
+tests/api/      the API specs, run once in their own Playwright project with no browser
 .github/        the CI workflow
 ```
 
@@ -47,6 +64,8 @@ test('registered user can buy products ...', async ({ loginPage, cartPage, payme
 ## Design decisions
 
 **Test accounts are created through the API, not the UI.** The `testUser` fixture creates a fresh account before each test and deletes it afterwards, even when the test fails. Every test gets its own user, so tests can run in parallel and never depend on each other. Only the signup test uses the signup form, because that form is what it tests.
+
+**API tests never start a browser.** They run in their own Playwright project and import fixtures that have no page or browser in them, so all 10 finish in about 11 seconds. The UI fixtures build on the same API fixtures, which means the same `AccountApi` client both tests the account endpoints and sets up data for the UI tests. Negative tests deliberately call an endpoint the wrong way, so they skip the client, which only knows the correct way, and use Playwright's `request` directly.
 
 **Page objects hold locators and actions, and tests hold the assertions.** A page object says how to use a page. The test decides what the right result is. Locators prefer roles, labels and the site's `data-qa` attributes over CSS classes. Where the site offers nothing better, a comment in the page object explains the choice.
 
@@ -85,9 +104,8 @@ BASE_URL=https://staging.example.com npm test
 
 GitHub Actions runs on every push and pull request to `main`. It starts with the fast checks: a strict TypeScript type check and ESLint, including rules that catch a missing `await` and a forgotten `test.only`. If either fails, the run stops before any browser starts. Then it runs the full suite. On CI, a failed test is retried twice and a trace is recorded on the first retry, so a failure can be replayed step by step.
 
-After every push to `main`, the HTML report is published to [GitHub Pages](https://qa-rafay-sdet.github.io/automation_framework_sample_web/), even when tests fail, so failures are visible too. The publish runs in its own job, which is the only one allowed to write to Pages. Pull requests never replace the public report; their report is kept as a build artifact for 30 days.
+After every push to `main`, the HTML report is published to [GitHub Pages](https://qa-rafay-sdet.github.io/e2e_sample_web_playwright_framework/), even when tests fail, so failures are visible too. The publish runs in its own job, which is the only one allowed to write to Pages. Pull requests never replace the public report; their report is kept as a build artifact for 30 days.
 
 ## Roadmap
 
-- API test suite for the site's public API, covering positive and negative cases
 - `@smoke` tags and a fast smoke job
