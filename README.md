@@ -28,7 +28,7 @@ The main test is a full purchase: a registered customer logs in, adds two produc
 
 ```
 pages/          page objects: one class per page, locators and actions, no assertions
-fixtures/       custom Playwright fixtures: page objects, a test user, ad blocking, overload detection
+fixtures/       custom Playwright fixtures: page objects, a test user, ad blocking, site-down detection
 api/            AccountApi: creates and deletes test accounts through the site's API
 test-data/      builders for users and payment cards with valid defaults
 tests/          the specs, which only describe user behaviour and assert outcomes
@@ -54,7 +54,7 @@ test('registered user can buy products ...', async ({ loginPage, cartPage, payme
 
 **Expected values are calculated, not typed in.** The purchase test calculates the order total from its product list. It then checks that total on the checkout page, in the payment URL and in the invoice, and the expected address comes from the test user's own data.
 
-**The practice site gets overloaded, and the framework says so.** Under load the site sometimes serves a "heavy load (queue full)" page, and the test then fails with an unrelated locator error. An automatic fixture spots that page. When a test fails because of it, the report shows a clear second error naming the cause and the URL. A second automatic fixture blocks Google ad servers, whose full-screen ads used to intercept clicks.
+**The practice site sometimes goes down, and the framework says so.** Under load it serves a "heavy load (queue full)" page, and sometimes Cloudflare in front of it returns an error such as 520. The test then fails with an unrelated locator error. An automatic fixture spots both kinds of page. When a test fails because of one, the report shows a clear second error naming the cause and the URL, and a retry usually passes. A second automatic fixture blocks Google ad servers, whose full-screen ads used to intercept clicks.
 
 **Waits are on visible results, never on fixed sleeps.** After logging in, a test waits for "Logged in as ..." before it moves on. That fixed a WebKit-only race where the next navigation cut off the login. `addToCart()` waits for the site's response and fails with a readable message if the site rejects it.
 

@@ -30,11 +30,13 @@ type DataFixtures = {
 // Fixtures that run for EVERY test automatically. A test never asks for them by name.
 type AutoFixtures = {
   blockAds: void; // gives the test nothing; it only does setup
-  detectSiteOverload: void; // gives the test nothing; it only watches, and explains failures
+  detectSiteDown: void; // gives the test nothing; it only watches, and explains failures
 };
 
 // The exact heading of the page the site serves INSTEAD of the real one when it has too many visitors
 const OVERLOAD_TEXT = 'This website is under heavy load (queue full)';
+// Cloudflare (in front of the site) shows "Error code 520" and similar when the site's server fails
+const CLOUDFLARE_ERROR = /Error code 5\d\d/;
 
 // Google ad servers. Their full-screen pop-up ads (#google_vignette) used to steal our clicks.
 const AD_SERVERS = /googlesyndication|doubleclick|googleads|adservice/;
@@ -52,23 +54,32 @@ export const test = base.extend<PageFixtures & DataFixtures & AutoFixtures>({
     { auto: true },
   ],
 
-  // The practice site sometimes answers with a "heavy load (queue full)" page. A test then fails with a
-  // misleading error like "Logged in as ... not found". This fixture spots that page and says so.
-  detectSiteOverload: [
+  // The practice site sometimes fails to serve a real page: it sends its "heavy load (queue full)" page,
+  // or Cloudflare (in front of it) sends an error page such as "Error code 520". A test then fails with a
+  // misleading error like "Logged in as ... not found". This fixture spots those pages and says so.
+  detectSiteDown: [
     async ({ context }, use, testInfo) => {
-      const overloadedUrls: string[] = [];
+      const problems: string[] = []; // e.g. "https://.../products (HTTP 520)"
       const checks: Promise<void>[] = [];
 
       // Look at every full PAGE the browser loads (not images, scripts or background calls)
       context.on('response', (response) => {
         if (response.request().resourceType() !== 'document') return;
+
+        // 1. A server error (500 and up, e.g. Cloudflare's 520): known from the status alone, no body needed
+        if (response.status() >= 500) {
+          problems.push(`${response.url()} (HTTP ${response.status()})`);
+          return;
+        }
+
+        // 2. The overload page comes with a normal status, so only its TEXT gives it away.
         // A file download (e.g. the invoice) is not a page. In WebKit, reading its body never finishes.
         if (response.headers()['content-disposition']?.includes('attachment')) return;
         checks.push(
           response
             .text()
             .then((body) => {
-              if (body.includes(OVERLOAD_TEXT)) overloadedUrls.push(response.url());
+              if (body.includes(OVERLOAD_TEXT)) problems.push(`${response.url()} ("${OVERLOAD_TEXT}")`);
             })
             .catch(() => {}), // the body can be gone (e.g. a redirect): nothing to check then
         );
@@ -79,16 +90,32 @@ export const test = base.extend<PageFixtures & DataFixtures & AutoFixtures>({
       // Finish reading any bodies still in progress, but never wait more than 5 seconds:
       // this watcher only EXPLAINS failures, so it must never be able to cause one by hanging.
       await Promise.race([Promise.all(checks), new Promise((resolve) => setTimeout(resolve, 5_000))]);
-      if (overloadedUrls.length === 0) return;
 
-      const where = overloadedUrls.join(', ');
+      const failed = testInfo.status !== testInfo.expectedStatus;
+
+      // 3. Fallback, only for a failed test: look at what is ON SCREEN right now, in every tab and frame.
+      // This catches a bad page even if it reached the browser in a way the listener above didn't see.
+      if (failed && problems.length === 0) {
+        const lookAtScreen = async () => {
+          for (const frame of context.pages().flatMap((p) => p.frames())) {
+            const html = await frame.content().catch(() => '');
+            if (html.includes(OVERLOAD_TEXT)) problems.push(`${frame.url()} ("${OVERLOAD_TEXT}" on screen)`);
+            else if (CLOUDFLARE_ERROR.test(html)) problems.push(`${frame.url()} (Cloudflare error page on screen)`);
+          }
+        };
+        await Promise.race([lookAtScreen(), new Promise((resolve) => setTimeout(resolve, 5_000))]);
+      }
+
+      if (problems.length === 0) return;
+
+      const where = problems.join(', ');
       // Always visible in the HTML report, even if a retry passed
-      testInfo.annotations.push({ type: 'site overloaded', description: where });
+      testInfo.annotations.push({ type: 'site down', description: where });
 
       // Only when the test FAILED: add a second, clear error next to the misleading one
-      if (testInfo.status !== testInfo.expectedStatus) {
+      if (failed) {
         throw new Error(
-          `The site was overloaded ("${OVERLOAD_TEXT}") on: ${where}. ` +
+          `The site did not serve a real page: ${where}. ` +
             'This failure is most likely the site, not a bug in the test. A retry usually passes.',
         );
       }
