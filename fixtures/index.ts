@@ -4,6 +4,7 @@ import { SignupPage } from '../pages/SignupPage';
 import { HeaderNav } from '../pages/HeaderNav';
 import { ProductsPage } from '../pages/ProductsPage';
 import { ProductDetailsPage } from '../pages/ProductDetailsPage';
+import { CartPage } from '../pages/CartPage';
 import { AccountApi } from '../api/AccountApi';
 import { buildUser, type TestUser } from '../test-data/users';
 
@@ -14,6 +15,7 @@ type PageFixtures = {
   headerNav: HeaderNav;
   productsPage: ProductsPage;
   productDetailsPage: ProductDetailsPage;
+  cartPage: CartPage;
 };
 
 // Fixtures that prepare DATA a test needs, and clean it up afterwards
@@ -56,6 +58,9 @@ export const test = base.extend<PageFixtures & DataFixtures & AutoFixtures>({
   },
   productDetailsPage: async ({ page }, use) => {
     await use(new ProductDetailsPage(page));
+  },
+  cartPage: async ({ page }, use) => {
+    await use(new CartPage(page));
   },
 
   testUser: async ({ request }, use, testInfo) => {
