@@ -4,6 +4,8 @@
 
 A Playwright and TypeScript test framework for [automationexercise.com](https://automationexercise.com), a public practice shop. It runs 11 tests in Chromium, Firefox and WebKit (33 runs) on every push.
 
+**[View the latest test report](https://qa-rafay-sdet.github.io/automation_framework_sample_web/)**: every test, browser and step from the last run on `main`, with traces for any retried test.
+
 The main test is a full purchase: a registered customer logs in, adds two products to the cart, checks out, pays, and gets an order confirmation. It then checks that the downloaded invoice names the right customer and amount, and that the cart is empty afterwards.
 
 ## What is tested
@@ -79,11 +81,12 @@ BASE_URL=https://staging.example.com npx playwright test
 
 ## Continuous integration
 
-GitHub Actions runs the full suite on every push and pull request to `main`. On CI, a failed test is retried twice and a trace is recorded on the first retry, so a failure can be replayed step by step. The HTML report is uploaded as a build artifact for 30 days.
+GitHub Actions runs the full suite on every push and pull request to `main`. On CI, a failed test is retried twice and a trace is recorded on the first retry, so a failure can be replayed step by step.
+
+After every push to `main`, the HTML report is published to [GitHub Pages](https://qa-rafay-sdet.github.io/automation_framework_sample_web/), even when tests fail, so failures are visible too. The publish runs in its own job, which is the only one allowed to write to Pages. Pull requests never replace the public report; their report is kept as a build artifact for 30 days.
 
 ## Roadmap
 
 - API test suite for the site's public API, covering positive and negative cases
 - ESLint and a TypeScript type check as a CI step
-- HTML report published to GitHub Pages
 - `@smoke` tags and a fast smoke job
