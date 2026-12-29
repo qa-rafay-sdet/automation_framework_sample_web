@@ -8,12 +8,14 @@ export class CartPage {
   readonly proceedToCheckoutButton: Locator;
   // The pop-up a GUEST gets instead of the checkout page
   readonly loginRequiredModal: Locator;
+  readonly emptyCartMessage: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.rows = page.locator('#cart_info_table tbody tr');
     this.proceedToCheckoutButton = page.getByText('Proceed To Checkout'); // an <a> styled as a button, no href
     this.loginRequiredModal = page.locator('#checkoutModal');
+    this.emptyCartMessage = page.getByText('Cart is empty!');
   }
 
   async goto() {

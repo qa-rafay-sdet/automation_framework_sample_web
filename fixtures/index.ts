@@ -62,6 +62,8 @@ export const test = base.extend<PageFixtures & DataFixtures & AutoFixtures>({
       // Look at every full PAGE the browser loads (not images, scripts or background calls)
       context.on('response', (response) => {
         if (response.request().resourceType() !== 'document') return;
+        // A file download (e.g. the invoice) is not a page. In WebKit, reading its body never finishes.
+        if (response.headers()['content-disposition']?.includes('attachment')) return;
         checks.push(
           response
             .text()
@@ -74,7 +76,9 @@ export const test = base.extend<PageFixtures & DataFixtures & AutoFixtures>({
 
       await use(); // the test runs here
 
-      await Promise.all(checks); // finish reading any bodies still in progress
+      // Finish reading any bodies still in progress, but never wait more than 5 seconds:
+      // this watcher only EXPLAINS failures, so it must never be able to cause one by hanging.
+      await Promise.race([Promise.all(checks), new Promise((resolve) => setTimeout(resolve, 5_000))]);
       if (overloadedUrls.length === 0) return;
 
       const where = overloadedUrls.join(', ');

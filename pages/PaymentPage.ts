@@ -1,4 +1,4 @@
-import { type Page, type Locator } from '@playwright/test';
+import { type Page, type Locator, type Download } from '@playwright/test';
 import { type PaymentCard } from '../test-data/cards';
 
 // The /payment form, and the "ORDER PLACED!" screen that paying leads to.
@@ -40,5 +40,13 @@ export class PaymentPage {
     await this.expiryMonthInput.fill(card.expiryMonth);
     await this.expiryYearInput.fill(card.expiryYear);
     await this.payButton.click();
+  }
+
+  // Click "Download Invoice" and hand back the downloaded file.
+  // Start waiting for the download BEFORE the click, or a fast download could be missed.
+  async downloadInvoice(): Promise<Download> {
+    const downloadPromise = this.page.waitForEvent('download');
+    await this.downloadInvoiceLink.click();
+    return await downloadPromise;
   }
 }
