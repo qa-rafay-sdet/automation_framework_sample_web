@@ -30,7 +30,11 @@ type DataFixtures = {
 // Fixtures that run for EVERY test automatically. A test never asks for them by name.
 type AutoFixtures = {
   blockAds: void; // gives the test nothing; it only does setup
+  detectSiteOverload: void; // gives the test nothing; it only watches, and explains failures
 };
+
+// The exact heading of the page the site serves INSTEAD of the real one when it has too many visitors
+const OVERLOAD_TEXT = 'This website is under heavy load (queue full)';
 
 // Google ad servers. Their full-screen pop-up ads (#google_vignette) used to steal our clicks.
 const AD_SERVERS = /googlesyndication|doubleclick|googleads|adservice/;
@@ -44,6 +48,46 @@ export const test = base.extend<PageFixtures & DataFixtures & AutoFixtures>({
       // context = the whole browser window, so ads are blocked in every tab and pop-up it opens
       await context.route(AD_SERVERS, (route) => route.abort());
       await use();
+    },
+    { auto: true },
+  ],
+
+  // The practice site sometimes answers with a "heavy load (queue full)" page. A test then fails with a
+  // misleading error like "Logged in as ... not found". This fixture spots that page and says so.
+  detectSiteOverload: [
+    async ({ context }, use, testInfo) => {
+      const overloadedUrls: string[] = [];
+      const checks: Promise<void>[] = [];
+
+      // Look at every full PAGE the browser loads (not images, scripts or background calls)
+      context.on('response', (response) => {
+        if (response.request().resourceType() !== 'document') return;
+        checks.push(
+          response
+            .text()
+            .then((body) => {
+              if (body.includes(OVERLOAD_TEXT)) overloadedUrls.push(response.url());
+            })
+            .catch(() => {}), // the body can be gone (e.g. a redirect): nothing to check then
+        );
+      });
+
+      await use(); // the test runs here
+
+      await Promise.all(checks); // finish reading any bodies still in progress
+      if (overloadedUrls.length === 0) return;
+
+      const where = overloadedUrls.join(', ');
+      // Always visible in the HTML report, even if a retry passed
+      testInfo.annotations.push({ type: 'site overloaded', description: where });
+
+      // Only when the test FAILED: add a second, clear error next to the misleading one
+      if (testInfo.status !== testInfo.expectedStatus) {
+        throw new Error(
+          `The site was overloaded ("${OVERLOAD_TEXT}") on: ${where}. ` +
+            'This failure is most likely the site, not a bug in the test. A retry usually passes.',
+        );
+      }
     },
     { auto: true },
   ],
